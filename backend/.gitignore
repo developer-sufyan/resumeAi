@@ -1,0 +1,10 @@
+.venv/
+.uv-cache/
+.uv-python/
+.env
+__pycache__/
+.pytest_cache/
+data/resumes/*
+!data/resumes/sample_resume.pdf
+data/results/*
+!data/results/.gitkeep
