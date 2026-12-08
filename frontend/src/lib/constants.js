@@ -6,7 +6,7 @@ export const SUGGESTIONS = [
   "Junior Cybersecurity Analyst jobs",
   "Entry-level Software Engineer jobs",
 ];
-export const PLATFORMS = ["Rozee.pk", "Mustakbil.com", "Indeed Pakistan", "LinkedIn Jobs", "National Jobs Portal"];
+export const PLATFORMS = ["Indeed Pakistan", "LinkedIn Jobs"];
 export const EMPLOYMENT = ["Full-time", "Part-time", "Contract", "Internship"];
 export const EXPERIENCE = ["Entry-level", "Junior", "Mid-level", "Senior"];
 export const WORK_MODES = ["Remote", "On-site", "Hybrid"];

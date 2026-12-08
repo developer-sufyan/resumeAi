@@ -13,8 +13,7 @@ import { PLATFORMS, STRONG_MATCH, SUGGESTIONS } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
 
 const platformColors = [
-  ["R", "#e9f8f2", "#087452"], ["M", "#fff2e7", "#a84c07"], ["i", "#edf0ff", "#3751aa"],
-  ["in", "#e9f5fd", "#116393"], ["N", "#e9f6ed", "#237142"],
+  ["i", "#edf0ff", "#3751aa"], ["in", "#e9f5fd", "#116393"],
 ];
 
 function HeroVisual() {

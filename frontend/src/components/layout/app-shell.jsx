@@ -97,6 +97,7 @@ export function AppShell({ children }) {
   const name = resume?.analysis.profile.full_name;
   const page = [...primary, ...account].find(([href]) => href === path)?.[1] ?? "Overview";
   const openEnd = () => setEnding(true);
+  if (path === "/" || path === "/dashboard") return children;
   return (
     <div className="min-h-dvh">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded focus:bg-white focus:p-3">Skip to content</a>

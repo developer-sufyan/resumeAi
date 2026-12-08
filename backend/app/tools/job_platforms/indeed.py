@@ -5,7 +5,7 @@ from app.utils.helpers import search_url
 
 class IndeedAdapter(ManualJobAdapter):
     name = "Indeed Pakistan"
-    reason = "Automated integration requires Indeed approval."
+    reason = "Indeed search link. A listing feed requires an approved integration."
 
     def link(self, query: SearchQuery) -> str:
         return search_url("https://pk.indeed.com/jobs", q=query.keywords, l=query.location)

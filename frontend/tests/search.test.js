@@ -22,7 +22,7 @@ test("explicit city and salary preferences override parsed values", () => {
 
 test("validates salary ranges and respects unavailable listing fields", () => {
   assert.equal(preferenceSchema.safeParse({ ...EMPTY_PREFERENCES, salaryMin: 100, salaryMax: 10 }).success, false);
-  const match = { score: 94, job: { platform: "Rozee.pk", location: "Karachi" } };
+  const match = { score: 94, job: { platform: "Indeed Pakistan", location: "Karachi" } };
   assert.equal(matchesFilters(match, { minScore: "90", location: "Karachi" }), true);
   assert.equal(matchesFilters(match, { salaryMin: "80000" }), false);
   assert.equal(matchesFilters(match, { employment: "Full-time" }), false);

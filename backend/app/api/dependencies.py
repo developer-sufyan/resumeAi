@@ -5,14 +5,14 @@ from fastapi import Depends, Request, UploadFile
 from app.agents.graph import JobAgent
 from app.core.config import Settings
 from app.core.errors import AgentError
-from app.services.storage import MemoryStore
+from app.services.storage import ResumeStore
 
 
 def get_agent(request: Request) -> JobAgent:
     return request.app.state.agent
 
 
-def get_store(request: Request) -> MemoryStore:
+def get_store(request: Request) -> ResumeStore:
     return request.app.state.store
 
 
@@ -21,7 +21,7 @@ def api_settings(request: Request) -> Settings:
 
 
 Agent = Annotated[JobAgent, Depends(get_agent)]
-Store = Annotated[MemoryStore, Depends(get_store)]
+Store = Annotated[ResumeStore, Depends(get_store)]
 Config = Annotated[Settings, Depends(api_settings)]
 
 

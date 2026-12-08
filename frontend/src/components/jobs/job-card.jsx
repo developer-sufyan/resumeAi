@@ -21,8 +21,8 @@ function Salary({ job }) {
   return <span>PKR {amount.format(salary[0])}{salary[1] !== salary[0] && `–${amount.format(salary[1])}`}</span>;
 }
 
-function Score({ value }) {
-  const title = scoreLabel(value);
+function Score({ value, classification }) {
+  const title = classification || scoreLabel(value);
   return <div className="w-full min-w-24 max-w-40 space-y-1.5 sm:w-[131px]">
     <div className="flex items-center justify-between gap-2 text-xs"><span className="font-semibold text-[#364e7f]">{title}</span>
       <strong className="text-base text-primary">{value}%</strong></div>
@@ -41,7 +41,7 @@ function JobDetails({ match }) {
     <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-[620px]">
       <DialogHeader><DialogTitle>{job.title}</DialogTitle>
         <DialogDescription>{[job.company, job.location, job.platform].filter(Boolean).join(" · ")}</DialogDescription></DialogHeader>
-      <Score value={match.score} />
+      <Score value={match.score} classification={match.classification} />
       <Separator />
       <section><h3 className="mb-1 text-sm font-semibold">Job description</h3>
         <p className="text-sm leading-6 break-words whitespace-pre-wrap text-muted-foreground">{job.description || "Description unavailable from the source."}</p></section>
@@ -65,7 +65,7 @@ function JobDetails({ match }) {
       </section>
       <section><h3 className="mb-1 text-sm font-semibold">Application URL</h3>
         <a href={job.url} target="_blank" rel="noopener noreferrer" className="text-sm break-all text-primary underline">{job.url}</a></section>
-      <DialogFooter><Apply link={job.url} /></DialogFooter>
+      <DialogFooter><Apply link={job.application_url || job.job_url || job.url} /></DialogFooter>
     </DialogContent>
   </Dialog>;
 }
@@ -85,7 +85,7 @@ export function JobCard({ match }) {
             <p className="text-sm break-words text-muted-foreground">{job.company || "Company unavailable"}</p>
           </div>
         </div>
-        <Score value={match.score} />
+        <Score value={match.score} classification={match.classification} />
       </div>
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#526380]">
         <span className="inline-flex items-center gap-1"><MapPin size={13} />{job.location || "Location unavailable"}</span>
@@ -103,7 +103,7 @@ export function JobCard({ match }) {
       </div>
       <Separator className="my-4" />
       <div className="flex flex-wrap gap-2">
-        <JobDetails match={match} /><Apply link={job.url} />
+        <JobDetails match={match} /><Apply link={job.application_url || job.job_url || job.url} />
         <Button type="button" variant="ghost" size="sm" onClick={() => toggleSaved(match)} aria-pressed={isSaved}
           className={cn("sm:ml-auto", isSaved && "text-primary")}><Bookmark size={15} className={isSaved ? "fill-current" : ""} />{isSaved ? "Saved" : "Save job"}</Button>
       </div>

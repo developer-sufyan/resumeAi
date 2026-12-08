@@ -5,7 +5,7 @@ from app.utils.helpers import search_url
 
 class LinkedInAdapter(ManualJobAdapter):
     name = "LinkedIn Jobs"
-    reason = "Automated access requires written authorization."
+    reason = "LinkedIn search link. Automated listing access requires LinkedIn authorization."
 
     def link(self, query: SearchQuery) -> str:
         return search_url("https://www.linkedin.com/jobs/search/", keywords=query.keywords, location=query.location)

@@ -7,6 +7,7 @@ def deduplicate(jobs: list[Job]) -> list[Job]:
     """Prefer the richest listing across connected URL and company/title/location matches."""
     ordered = sorted(jobs, key=lambda job: (
         job.source == "fixture",
+        job.application_url is None,
         -(len(job.description) + 50 * (
             len(job.required_skills) + len(job.preferred_skills)
             + bool(job.education_requirement) + (job.min_years is not None)
@@ -27,7 +28,7 @@ def deduplicate(jobs: list[Job]) -> list[Job]:
         parents[b] = a
 
     for index, job in enumerate(ordered):
-        url = canonical_url(str(job.url))
+        url = canonical_url(str(job.job_url or job.url))
         merge(index, urls.setdefault(url, index))
         key = normalized(job.title), normalized(job.company or ""), normalized(job.location or "")
         if all(key):

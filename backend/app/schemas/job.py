@@ -1,4 +1,5 @@
-from typing import Literal
+from datetime import datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
@@ -16,6 +17,7 @@ class QueryList(BaseModel):
 class SearchLink(BaseModel):
     query: SearchQuery
     url: HttpUrl
+    label: str | None = None
 
 
 class Job(BaseModel):
@@ -31,6 +33,25 @@ class Job(BaseModel):
     min_years: float | None = Field(None, ge=0)
     education_requirement: str | None = None
     remote: bool | None = None
+    external_id: str | None = None
+    job_id: str | None = None
+    source_job_id: str | None = None
+    job_url: HttpUrl | None = None
+    application_url: HttpUrl | None = None
+    application_type: Literal["direct", "job_page", "unknown"] = "unknown"
+    requires_login: bool | None = None
+    required_documents: list[str] = Field(default_factory=list)
+    application_status: Literal["not_started"] = "not_started"
+    salary: dict[str, Any] | None = None
+    salary_min: float | None = Field(None, ge=0)
+    salary_max: float | None = Field(None, ge=0)
+    salary_currency: str | None = None
+    last_verified_at: datetime | None = None
+    is_active: bool | None = None
+    employment_type: str | None = None
+    experience_level: str | None = None
+    work_mode: str | None = None
+    posted_at: datetime | None = None
     source: Literal["live", "cached", "fixture", "manual"] = "live"
 
 

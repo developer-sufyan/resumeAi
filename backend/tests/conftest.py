@@ -1,10 +1,11 @@
 from pathlib import Path
 from typing import TypeVar
 
+import pymupdf
 import pytest
 from pydantic import BaseModel
 
-from app.core.config import ROOT, Settings
+from app.core.config import Settings
 from app.core.llm import OpenRouter
 from app.schemas.job import QueryList, SearchQuery
 from app.schemas.resume import Experience, ResumeProfile
@@ -13,8 +14,14 @@ Output = TypeVar("Output", bound=BaseModel)
 
 
 @pytest.fixture
-def sample_path() -> Path:
-    return ROOT / "data/resumes/sample_resume.pdf"
+def sample_path(tmp_path: Path) -> Path:
+    # Keep tests independent of the user's resume file.
+    path = tmp_path / "sample_resume.pdf"
+    with pymupdf.open() as document:
+        page = document.new_page()
+        page.insert_text((72, 72), "Ayesha Khan\nBackend Engineer\nPython, FastAPI, PostgreSQL")
+        document.save(path)
+    return path
 
 
 @pytest.fixture

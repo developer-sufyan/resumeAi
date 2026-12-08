@@ -6,6 +6,7 @@ import pytest
 from rich.console import Console
 
 from app.agents.graph import JobAgent
+from app.tools.job_platforms.indeed import IndeedAdapter
 from app.cli import commands
 from app.core.config import Settings
 from app.core.llm import OpenRouter
@@ -21,7 +22,7 @@ def test_cli_complete_path(
         '[{"title":"Backend Engineer","url":"https://example.com/job","required_skills":["Python"]}]',
         encoding="utf-8",
     )
-    monkeypatch.setattr(commands, "JobAgent", lambda config: JobAgent(config, llm=llm))
+    monkeypatch.setattr(commands, "JobAgent", lambda config: JobAgent(config, llm=llm, adapters=[IndeedAdapter()]))
     monkeypatch.setattr(commands, "RESULTS", results)
     args = argparse.Namespace(resume=sample_path, menu=False, jobs=jobs)
     console = Console(record=True, width=130)
@@ -30,5 +31,5 @@ def test_cli_complete_path(
     assert "Ayesha Khan" in output
     assert "Search results" in output
     assert "Backend Engineer" in output
-    assert "National Jobs Portal" in output
+    assert "Indeed Pakistan" in output
     assert results.is_file()

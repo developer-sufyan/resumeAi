@@ -12,9 +12,9 @@ class BaseJobAdapter(ABC):
 
     @abstractmethod
     async def search(
-        self, queries: list[SearchQuery], client: httpx.AsyncClient, limit: int
+        self, queries: list[SearchQuery], client: httpx.AsyncClient
     ) -> PlatformResult:
-        """Retrieve up to limit authorized listings or return manual search links."""
+        """Retrieve authorized listings or return manual search links."""
 
 
 class ManualJobAdapter(BaseJobAdapter):
@@ -25,7 +25,7 @@ class ManualJobAdapter(BaseJobAdapter):
         """Return a human-facing search page."""
 
     async def search(
-        self, queries: list[SearchQuery], client: httpx.AsyncClient, limit: int
+        self, queries: list[SearchQuery], client: httpx.AsyncClient
     ) -> PlatformResult:
         return PlatformResult(
             platform=self.name, status="manual", message=self.reason,

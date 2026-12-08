@@ -1,6 +1,9 @@
+import asyncio
+
 from app.core.errors import AgentError
 from app.core.llm import OpenRouter
 from app.schemas.resume import ResumeProfile
+from app.tools.resume.local_profile import extract_local_profile
 
 
 class ResumeService:
@@ -8,6 +11,22 @@ class ResumeService:
         self.llm = llm
 
     async def parse(self, text: str) -> ResumeProfile:
+        try:
+            async with asyncio.timeout(self.llm.settings.resume_model_budget):
+                return await self._parse_with_model(text)
+        except (TimeoutError, AgentError) as exc:
+            if isinstance(exc, AgentError) and exc.status != 504:
+                raise
+            profile = extract_local_profile(text)
+            if not (profile.skills or profile.experience):
+                raise AgentError(
+                    "Resume analysis timed out, and local extraction found no clear job titles or supported skills.",
+                    504,
+                ) from exc
+            profile._local_extraction = True
+            return profile
+
+    async def _parse_with_model(self, text: str) -> ResumeProfile:
         return await self.llm.structured(
             ResumeProfile,
             "Extract only facts in the resume. Use null for unknown scalar fields and "

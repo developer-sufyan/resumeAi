@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
 
 class ResumeModel(BaseModel):
@@ -34,6 +34,7 @@ class Preferences(ResumeModel):
 
 
 class ResumeProfile(ResumeModel):
+    _local_extraction: bool = PrivateAttr(default=False)
     full_name: str | None = None
     email: str | None = None
     phone: str | None = None

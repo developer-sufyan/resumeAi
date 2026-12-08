@@ -14,6 +14,7 @@ class Health(BaseModel):
 class ResumeAnalysis(BaseModel):
     resume_id: UUID
     profile: ResumeProfile
+    filename: str | None = None
 
 
 class SearchRequest(BaseModel):

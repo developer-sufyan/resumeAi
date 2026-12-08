@@ -62,3 +62,70 @@ def test_openrouter_wire_format(monkeypatch: pytest.MonkeyPatch, settings: Setti
     result = asyncio.run(OpenRouter(configured).structured(ResumeProfile, "Extract facts", "Python"))
     assert result.skills == ["Python"]
     assert original_send is not send
+
+
+def test_openrouter_recovers_from_schema_timeout(monkeypatch, settings):
+    import json
+
+    attempts = []
+
+    async def send(client, request, **kwargs):
+        payload = json.loads(request.content)
+        attempts.append(payload)
+        if len(attempts) == 1:
+            raise httpx.ReadTimeout("provider did not reply", request=request)
+        assert "response_format" not in payload
+        assert "conforming to this schema" in payload["messages"][0]["content"]
+        return httpx.Response(200, json={
+            "id": "fallback", "object": "chat.completion", "created": 1, "model": payload["model"],
+            "choices": [{"index": 0, "finish_reason": "stop", "message": {
+                "role": "assistant", "content": '{"skills":["Python"]}',
+            }}],
+        }, request=request)
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    configured = settings.model_copy(update={
+        "openrouter_api_key": SecretStr("test-token"), "openrouter_model": "test/model",
+    })
+    assert asyncio.run(OpenRouter(configured).structured(ResumeProfile, "Extract facts", "Python")).skills == ["Python"]
+    assert len(attempts) == 2
+
+
+def test_openrouter_double_timeout_returns_gateway_timeout(monkeypatch, settings):
+    async def send(client, request, **kwargs):
+        raise httpx.ReadTimeout("provider did not reply", request=request)
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    configured = settings.model_copy(update={
+        "openrouter_api_key": SecretStr("test-token"), "openrouter_model": "test/model",
+    })
+    with pytest.raises(AgentError, match="timed out") as error:
+        asyncio.run(OpenRouter(configured).structured(ResumeProfile, "Extract facts", "Python"))
+    assert error.value.status == 504
+
+
+
+def test_pdf_upload_continues_to_search_after_openrouter_timeout(settings, sample_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+    from app.tools.job_platforms.linkedin import LinkedInAdapter
+
+    class TimeoutModel(OpenRouter):
+        async def structured(self, schema, instruction, data):
+            assert schema is ResumeProfile
+            raise AgentError("Provider timed out.", 504)
+
+    model = TimeoutModel(settings)
+    app = create_app(settings, JobAgent(settings, llm=model, adapters=[LinkedInAdapter()]))
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/agent/run",
+            files={"file": ("sample.pdf", sample_path.read_bytes(), "application/pdf")},
+        )
+    assert response.status_code == 200, response.text
+    report = response.json()
+    assert "Python" in report["profile"]["skills"]
+    assert report["queries"][0]["keywords"] == "Backend Engineer"
+    assert report["platforms"][0]["links"]
+    assert any("extracted locally" in warning for warning in report["warnings"])

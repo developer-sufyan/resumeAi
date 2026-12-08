@@ -6,6 +6,24 @@ from app.schemas.matching import Match
 from app.schemas.resume import ResumeProfile
 from app.utils.text_cleaner import normalized, tokens
 
+# Map equivalent responsibility phrases to a shared capability vocabulary.
+CAPABILITIES = {
+    "api integration": r"\b(?:rest(?:ful)? apis?|api integration|web services?|endpoints?)\b",
+    "application development": r"\b(?:full[- ]stack|web applications?|software development)\b",
+    "language model applications": r"\b(?:llms?|large language models?|generative ai|llm apis?)\b",
+    "retrieval": r"\b(?:rag|retrieval.augmented generation|vector search|embeddings)\b",
+    "workflow automation": r"\b(?:automati\w+|orchestrat\w+|tool calling|agentic ai|ai agents?)\b",
+    "data persistence": r"\b(?:databases?|data access|data storage|sql|postgresql)\b",
+    "customer service": r"\b(?:client support|customer service|customer support|resolve tickets)\b",
+    "sales outreach": r"\b(?:prospecting|lead generation|sales development|outbound outreach)\b",
+    "user research": r"\b(?:usability testing|user interviews|ux research|user research)\b",
+}
+
+
+def capabilities(text: str) -> set[str]:
+    return {name for name, pattern in CAPABILITIES.items() if re.search(pattern, text, re.I)}
+
+
 SKILL_ALIASES = {
     "postgres": "postgresql", "js": "javascript", "ts": "typescript",
     "nodejs": "node.js", "node js": "node.js", "react.js": "react",
@@ -68,10 +86,40 @@ def match_job(profile: ResumeProfile, job: Job, weights: MatchWeights) -> Match:
     else:
         concerns.append("The listing provides no skill requirements.")
 
+    candidate_text = " ".join([
+        profile.professional_summary or "",
+        *candidate_skills,
+        *(item for role in profile.experience for item in [role.title or "", *role.highlights]),
+        *(item for project in profile.projects for item in [project.name or "", project.description or ""]),
+    ])
+    industry_terms = {
+        "fintech", "healthcare", "ecommerce", "logistics", "education",
+        "telecommunications", "manufacturing", "insurance", "banking", "retail",
+    }
+    job_industries = tokens(job.description) & industry_terms
+    candidate_industries = tokens(candidate_text) & industry_terms
+    if job_industries and candidate_industries:
+        factors["industry"] = len(job_industries & candidate_industries) / len(job_industries)
+    job_capabilities = capabilities(job.description)
+    shared_capabilities = job_capabilities & capabilities(candidate_text)
+    if job.description:
+        lexical = max(
+            (overlap(candidate_text, sentence) for sentence in re.split(r"[.!?;]\s+|\n", job.description)
+             if len(tokens(sentence)) >= 2),
+            default=0.0,
+        )
+        factors["responsibilities"] = max(
+            lexical, len(shared_capabilities) / len(job_capabilities) if job_capabilities else 0,
+        )
+
     titles = profile.preferences.job_titles + [
         role.title for role in profile.experience if role.title
     ]
-    factors["title"] = max((overlap(title, job.title) for title in titles), default=0)
+    title_capabilities = capabilities(job.title)
+    factors["title"] = max(
+        max((max(overlap(title, job.title), overlap(job.title, title)) for title in titles), default=0),
+        float(bool(title_capabilities & capabilities(candidate_text))),
+    )
     experience = []
     for role in profile.experience:
         evidence = " ".join([role.title or "", *role.highlights])
@@ -84,11 +132,16 @@ def match_job(profile: ResumeProfile, job: Job, weights: MatchWeights) -> Match:
     if job.min_years:
         years = profile.years_of_experience
         years_fit = min((years or 0) / job.min_years, 1)
-        factors["experience"] = (role_relevance + years_fit) / 2
+        factors["experience"] = years_fit
         if years is None or years < job.min_years:
             concerns.append(f"Resume does not establish {job.min_years:g} years of experience.")
     else:
-        factors["experience"] = role_relevance
+        if job.experience_level:
+            factors["experience"] = float(
+                job.experience_level.casefold() in {"internship", "junior", "entry-level", "graduate"}
+            )
+        else:
+            factors["experience"] = role_relevance
 
     if job.education_requirement:
         degrees = [" ".join(filter(None, [item.degree, item.field])) for item in profile.education]
@@ -119,6 +172,8 @@ def match_job(profile: ResumeProfile, job: Job, weights: MatchWeights) -> Match:
     evidence = []
     if matching:
         evidence.append("skills: " + ", ".join(matching))
+    if shared_capabilities:
+        evidence.append("responsibilities: " + ", ".join(sorted(shared_capabilities)))
     if experience:
         evidence.append("experience: " + experience[0][1])
     if factors.get("location"):

@@ -17,6 +17,7 @@ def build_job_search_graph( nodes: Nodes) -> CompiledStateGraph:
     graph.add_node("fallback_queries", nodes.fallback_queries)
     graph.add_node("search_platforms", nodes.search_platforms)
     graph.add_node("normalize_jobs", nodes.normalize_jobs)
+    graph.add_node("validate_jobs", nodes.validate_jobs)
     graph.add_node("remove_duplicates", nodes.remove_duplicates)
     graph.add_edge(START, "generate_queries")
     graph.add_conditional_edges("generate_queries", query_route, {
@@ -24,6 +25,7 @@ def build_job_search_graph( nodes: Nodes) -> CompiledStateGraph:
     })
     graph.add_conditional_edges("fallback_queries", has_error, {True: END, False: "search_platforms"})
     graph.add_edge("search_platforms", "normalize_jobs")
-    graph.add_edge("normalize_jobs", "remove_duplicates")
+    graph.add_edge("normalize_jobs", "validate_jobs")
+    graph.add_edge("validate_jobs", "remove_duplicates")
     graph.add_edge("remove_duplicates", END)
     return graph.compile()

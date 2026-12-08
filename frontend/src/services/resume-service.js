@@ -1,9 +1,10 @@
 import { request } from "../lib/api.js";
 import { resumeSchema } from "../lib/contracts.js";
 
-export function analyzeResume(file, { signal, onProgress } = {}) {
+export function analyzeResume(file, { signal, onProgress, resumeId } = {}) {
   const data = new FormData();
   data.append("file", file);
+  if (resumeId) data.append("resume_id", resumeId);
   return request("/resume/analyze", resumeSchema, {
     method: "POST", data, signal,
     onUploadProgress: ({ progress }) => {
@@ -12,7 +13,10 @@ export function analyzeResume(file, { signal, onProgress } = {}) {
   });
 }
 
+export function loadResume(resumeId, signal) {
+  return request("/resume/" + encodeURIComponent(resumeId), resumeSchema, { signal, timeout: 8000 });
+}
+
 export function fetchResumeInformation(analysis) {
-  // The current API returns the profile on analyze and exposes no resume read endpoint.
   return analysis ? resumeSchema.safeParse(analysis).data?.profile ?? null : null;
 }

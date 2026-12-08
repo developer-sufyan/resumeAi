@@ -1,5 +1,6 @@
 import "@fontsource-variable/inter";
 import "./globals.css";
+import "./job-home.css";
 import { AppShell } from "@/components/layout/app-shell";
 import { WorkspaceProvider } from "@/components/shared/workspace-provider";
 import { Toaster } from "@/components/ui/sonner";

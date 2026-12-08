@@ -4,7 +4,7 @@ from app.tools.job_platforms.base import ManualJobAdapter
 
 class NJPAdapter(ManualJobAdapter):
     name = "National Jobs Portal"
-    reason = "Enter your keywords and location using the portal's vacancy search."
+    reason = "Use the official vacancy search. Automated listing access has not been verified."
 
     def link(self, query: SearchQuery) -> str:
         return "https://www.njp.gov.pk/"

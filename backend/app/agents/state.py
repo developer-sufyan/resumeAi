@@ -10,13 +10,14 @@ class AgentState(TypedDict, total=False):
     pdf: bytes
     text: str
     profile: ResumeProfile
+    prior_queries: list[SearchQuery]
     queries: list[SearchQuery]
     platforms: list[PlatformResult]
+    duplicate_count: int
     jobs: list[Job]
     supplied_jobs: list[Job]
     matches: list[Match]
     warnings: list[str]
-    require_ai: bool
     report: SearchReport
     error: AgentError
 
