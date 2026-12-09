@@ -19,14 +19,15 @@ function Diorama({pointer, reduced, onReady}:{pointer:{current:Pointer};reduced:
   const root=useRef<THREE.Group>(null);
   const spin=useRef(-.24);
   const speed=useRef(.10);
+  const elapsed=useRef(0);
   const rocks=useMemo(()=>asset.getObjectsByProperty("isMesh",true)
     .filter(item=>item.name.startsWith("Fragment_"))
     .map((item,index)=>({item,index,base:item.position.y})),[asset]);
   useEffect(()=>{onReady();},[onReady]);
-  useFrame(({clock},delta)=>{
+  useFrame((_,delta)=>{
     const model=root.current;
     if(!model||reduced)return;
-    const t=clock.elapsedTime;
+    const t=elapsed.current+=Math.min(delta,.05);
     const input=pointer.current;
     speed.current=THREE.MathUtils.damp(speed.current,input.hover ? .68 : .105,2.3,delta);
     spin.current+=speed.current*delta;
@@ -58,9 +59,9 @@ export default function Island(){
     {(!enabled || !ready) && <Poster/>}
     {enabled && <SceneBoundary><div className={ready ? "island-canvas ready" : "island-canvas"}>
       <Canvas dpr={[1,1.5]} frameloop={reduce ? "demand" : "always"} camera={{position:[5.4,3.15,8.5],fov:34}} gl={{alpha:true,antialias:true}}>
-        <ambientLight intensity={.95}/><hemisphereLight args={["#edf0d3","#403520",1.05]}/>
-        <directionalLight position={[-4,7,2]} intensity={2.5} color="#fff2cf"/>
-        <directionalLight position={[3,1,-5]} intensity={1.25} color="#d9ebc7"/>
+        <hemisphereLight args={["#e7edf5","#9f8b70",2.35]}/>
+        <directionalLight position={[-4,7,2]} intensity={2.55} color="#fff0d2"/>
+        <directionalLight position={[3,1,-5]} intensity={1.35} color="#d1e2f0"/>
         <Suspense fallback={null}><Diorama pointer={pointer} reduced={Boolean(reduce)} onReady={onReady}/></Suspense>
       </Canvas></div></SceneBoundary>}
   </div>;

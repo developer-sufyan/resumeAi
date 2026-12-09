@@ -16,8 +16,8 @@ const island=new T.Group();island.name="Alpine_Diorama";scene.add(island);
 const colors=new Map();
 const moss=new T.Color("#4d5524");
 const soil=new T.Color("#30271e");
-const lightStone=new T.Color("#756c59");
-const darkStone=new T.Color("#322e29");
+const lightStone=new T.Color("#aaa18c");
+const darkStone=new T.Color("#655c50");
 const jitter=(span)=> (random()-.5)*span;
 function colored(geometry, color, roughness=.92, metalness=0, emission=null, texture="") {
   const rgb = new Float32Array(geometry.attributes.position.count * 3);
@@ -42,32 +42,33 @@ function terrainSurface(x,z){
   return .16+Math.sin(x*2.1+z)*.07 + Math.sin(z*2.5-x)*.08 + Math.cos(x*4-z*3)*.026;
 }
 function cutTerrain() {
-  const ringCount=24, sides=100;
+  const ringCount=40, sides=128, rimRing=20;
   const rings=[];
   for(let ring=0;ring<=ringCount;ring++){
     const row=[];
     for(let j=0;j<sides;j++){
       const a=j/sides*Math.PI*2;
       const rim=1+.105*Math.sin(a*5)+.048*Math.cos(a*11)+.045*Math.sin(a*19);
-      let distance, y, top=ring<=12;
-      if(top){distance=.004+(ring/12)*rim;}
+      let distance, y, top=ring<=rimRing;
+      if(top){distance=.004+(ring/rimRing)*rim;}
       else {
-        const t=(ring-12)/(ringCount-12);
+        const t=(ring-rimRing)/(ringCount-rimRing);
         distance=rim*Math.pow(1-t,.67)+.012;
-        distance*=1+.10*Math.sin(j*2.17+ring*1.13)+.11*Math.sin(a*8-ring*.33);
+        distance *= 1 + .07*Math.sin(a*24 + ring*.28) + .13*Math.sin(a*8-ring*.17)
+          + .037*Math.cos(ring*2.2+Math.sin(a*5)*1.5);
       }
       const x=Math.cos(a)*2.36*distance, z=Math.sin(a)*1.65*distance;
-      y=top?terrainSurface(x,z)+jitter(.10):terrainSurface(x,z)-((ring-12)/12)*2.23+jitter(.20);
+      y=top?terrainSurface(x,z)+jitter(.034):terrainSurface(x,z)-((ring-rimRing)/rimRing)*2.23 + .045*Math.sin(j*.63+ring*.75) + jitter(.085);
       row.push({x,y,z,top,ring});
     } rings.push(row);
   }
   const positions=[],rgb=[];
   function point(v) {
     positions.push(v.x,v.y,v.z);
-    const variation=random();
+    const variation=.52 + .24*Math.sin(v.x*21 + v.z*17 + v.y*16);
     const color=v.top ? soil.clone().lerp(moss,.60+variation*.4)
       : darkStone.clone().lerp(lightStone,Math.max(0,Math.sin(v.x*6+v.z*4+v.ring*1.4)*.5+variation*.62));
-    if(!v.top && v.ring < 16 && variation > .55)color.lerp(moss,.68);
+    if(!v.top && v.ring < rimRing + 4 && variation > .55)color.lerp(moss,.68);
     rgb.push(color.r,color.g,color.b);
   }
   for(let r=0;r<ringCount;r++)for(let j=0;j<sides;j++){
@@ -87,40 +88,81 @@ function cutTerrain() {
 }
 cutTerrain();
 const palette=["#263721","#344427","#3e4c27","#526037","#465735","#293b23","#5d6637"];
-function tree(x,z,h){
-  const base=terrainSurface(x,z)-.06;
-  colored(new T.CylinderGeometry(.025*h,.045*h,h,6).translate(x,base+h/2,z),"#54402b");
-  for (let tier=0;tier<8;tier++){
-    const t=tier/8, width=h*(.30-.24*t);
-    const y=base+h*(.3+t*.68);
-    const count=5;
-    for(let i=0;i<count;i++){
-      const angle=i/count*Math.PI*2+tier*.8;
-      const twig=new T.IcosahedronGeometry(1,tier%3===0 ? 1 : 0)
-        .scale(width*(.47+random()*.19),h*(.15+random()*.07),width*.34)
-        .rotateZ(.33).rotateY(-angle)
-        .translate(x+Math.cos(angle)*width*.53+jitter(.035),y+jitter(.085),z+Math.sin(angle)*width*.53);
-      colored(twig,palette[(tier+i+Math.floor(random()*4))%palette.length],.92,0,null,"pine");
+const needles = [];
+const needleColors = [];
+const pineColors = ["#283c22", "#405230", "#4c6238", "#687847", "#82935a"].map(value => new T.Color(value));
+function frond(start, length, width, angle, lift, shade) {
+  const direction = new T.Vector3(Math.cos(angle),lift,Math.sin(angle));
+  const side = new T.Vector3(-direction.z,.14,direction.x);
+  const end = start.clone().addScaledVector(direction,length);
+  for(let row=0;row<7;row++){
+    const progress=row/7;
+    const center=start.clone().lerp(end,progress);
+    const spread=width*(.85+.35*Math.sin(progress*3.1)-.72*progress);
+    for(const sign of [-1,1]){
+      const tip=center.clone().addScaledVector(side,spread*sign)
+        .addScaledVector(direction,length*(.18+random()*.12));
+      tip.y+=jitter(.021);
+      const edge=center.clone().addScaledVector(direction,length*.13);
+      const color=pineColors[Math.min(pineColors.length-1,shade+(random()>.66?1:0))];
+      for(const [point,brightness] of [[center,.65],[edge,1],[tip,1.28]]){
+        needles.push(point.x,point.y,point.z);
+        needleColors.push(color.r*brightness,color.g*brightness,color.b*brightness);
+      }
     }
   }
-  colored(new T.ConeGeometry(h*.075,h*.33,7).translate(x,base+h*1.02,z),palette[3]);
 }
-for(let i=0;i<40;i++){
+function tree(x,z,h){
+  const base=terrainSurface(x,z)-.055;
+  colored(new T.CylinderGeometry(.007*h,.036*h,h,7).translate(x,base+h/2,z),"#65513a");
+  for(let tier=0;tier<10;tier++){
+    const t=tier/10;
+    const length=h*(.25*Math.pow(1-t,1.18)+.025);
+    const y=base+h*(.22+t*.77)+jitter(h*.035);
+    const count=tier>7?4:6;
+    for(let j=0;j<count;j++){
+      const angle=j/count*Math.PI*2+tier*2.4+jitter(.32);
+      const branchLength=length*(.78+random()*.44);
+      const shade=Math.min(3, Math.floor(t*2+random()*2.4));
+      // Dense inner foliage sits below the thin needles at the branch tips.
+      const cluster=new T.IcosahedronGeometry(1,0)
+        .scale(branchLength*.55,branchLength*.27,branchLength*.28)
+        .rotateY(-angle)
+        .translate(x+Math.cos(angle)*branchLength*.39,y-branchLength*.04,z+Math.sin(angle)*branchLength*.39);
+      colored(cluster,pineColors[shade]);
+      for(let spray=0;spray<4;spray++){
+        const reach=spray*.19;
+        const start=new T.Vector3(x+Math.cos(angle)*branchLength*reach,y-branchLength*reach*.2,z+Math.sin(angle)*branchLength*reach);
+        const twist=spray===0 ? 0 : (spray%2===0?1:-1)*(.56+random()*.33);
+        frond(start,branchLength*(.72-reach*.43),branchLength*(.17-reach*.06),angle+twist,.05+reach*.13,shade);
+      }
+    }
+  }
+  frond(new T.Vector3(x,base+h*.83,z),h*.12,h*.056,random()*6.28,1.5,2);
+}
+for(let i=0;i<27;i++){
   const angle=random()*Math.PI*2, radius=.28+Math.sqrt(random())*.63;
   const x=Math.cos(angle)*2.30*radius,z=Math.sin(angle)*1.52*radius;
   if(x>-.35 && z>-.58 && x<1.5)continue;
   tree(x,z,.43+random()*1.32);
 }
 tree(-1.38,-.47,1.95);tree(-.83,-.95,1.55);tree(-1.45,.28,1.48);tree(.1,-1.15,1.39);
+const foliage = new T.BufferGeometry();
+foliage.setAttribute("position",new T.Float32BufferAttribute(needles,3));
+foliage.setAttribute("color",new T.Float32BufferAttribute(needleColors,3));
+foliage.computeVertexNormals();
+island.add(new T.Mesh(foliage,new T.MeshStandardMaterial({
+  name:"Pine needles",vertexColors:true,roughness:.94,side:T.DoubleSide,
+})));
 for(let i=0;i<230;i++){
   const a=random()*Math.PI*2,r=Math.sqrt(random())*.99;
   const x=Math.cos(a)*2.3*r,z=Math.sin(a)*1.62*r;
   if(x>-.07&&x<1.65&&z>-.55&&z<.78) continue;
-  const size=.031+random()*.13;
-  colored(new T.IcosahedronGeometry(size,1).scale(1.35,.45,1).translate(x,terrainSurface(x,z)+.025,z),
+  const size=.013+random()*.074;
+  colored(new T.IcosahedronGeometry(size,0).scale(1.3,.36,1).translate(x,terrainSurface(x,z)+.025,z),
     random()>.18?palette[Math.floor(random()*palette.length)]:"#817464");
 }
-const wood="#69482c", black="#191f1e", metal="#a4a299", glass="#aca378";
+const wood="#755236", black="#232723", metal="#77786f", glass="#848573";
 box(.76,.24,.18,1.8,.13,1.33,"#6f6e5b");
 box(.67,.52,.02,1.42,.59,.95,wood);
 box(.65,.85,.02,1.67,.075,1.11,black);
@@ -136,13 +178,30 @@ for(let x=.08;x<=1.08;x+=.165)box(x,1.01,.307,.019,.22,.023,black);
 box(.68,.49,.528,1.32,.027,.025,black);
 for(let i=0;i<9;i++)box(1.28,.175+i*.004,.81+i*.017,.61,.04,.07,"#807264");
 for(let j=0;j<22;j++)box(.74,.24,.55+j*.012,1.69,.033,.009,"#63503a");
+// Cladding, timber soffits, and fine roof seams break up the cabin silhouette.
+for(let i=0;i<15;i++){
+  const y=.255+i*.037;
+  box(-.046,y,.023,.018,.025,.953,i%3===0?"#93673f":"#64442f");
+  box(.67,y,-.461,1.41,.024,.018,i%3===0?"#8a6240":"#684834");
+}
+for(let i=0;i<12;i++)
+  box(.005+i*.103,1.188,-.078,.01,.009,.91,"#4f524b");
+for(let i=0;i<7;i++)
+  box(.09+i*.205,.81,.508,.028,.025,.13,"#bd9660");
 for(const {geometries,material} of colors.values()){
   const geometry=mergeGeometries(geometries);
   if(geometry)island.add(new T.Mesh(mergeVertices(geometry),material));
 }
 for(let i=0;i<11;i++){
   const a=random()*Math.PI*2, r=.45+random()*1.65, s=.065+random()*.13;
-  const rock=new T.Mesh(new T.IcosahedronGeometry(s,1),new T.MeshStandardMaterial({color:i%2?"#50483c":"#72634c",roughness:1,flatShading:true}));
+  const rock=new T.Mesh(new T.IcosahedronGeometry(s,1),new T.MeshStandardMaterial({name:"stone",color:i%2?"#8a7e6c":"#a3947e",roughness:1,flatShading:true}));
+  const vertices=rock.geometry.attributes.position;
+  for(let vertex=0;vertex<vertices.count;vertex++){
+    const x=vertices.getX(vertex), y=vertices.getY(vertex), z=vertices.getZ(vertex);
+    const fracture=1+.23*Math.sin(x*137+y*103+z*89);
+    vertices.setXYZ(vertex,x*fracture,y*fracture,z*fracture);
+  }
+  rock.geometry.computeVertexNormals();
   rock.name="Fragment_"+i;rock.position.set(Math.cos(a)*r,-.8-random()*1.9,Math.sin(a)*r);
   rock.scale.set(1,.7+random()*1.45,1.13);rock.rotation.set(random()*3,random()*3,random()*3);
   island.add(rock);
@@ -156,7 +215,7 @@ const chunks=[exported.subarray(28+jsonLength)];
 let offset=chunks[0].length;
 json.images=[];json.textures=[];
 json.samplers=[{wrapS:10497,wrapT:10497}];
-for(const name of ["stone","pine"]){
+for(const name of ["stone"]){
   const image=await readFile(new URL("./textures/"+name+".jpg",import.meta.url));
   const bufferView=json.bufferViews.length;
   json.bufferViews.push({buffer:0,byteOffset:offset,byteLength:image.length});
